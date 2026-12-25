@@ -15,9 +15,9 @@
 .simZone:active{cursor:grabbing}.simScene #simCube{max-width:none;width:var(--box);height:var(--box);transform:translateY(3%);pointer-events:none}
 .simZone .shadow{bottom:5%;width:62%;height:12%}
 .simNet{margin:0 auto;width:min(94%,calc(var(--box)*1.28));grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:6px;align-content:center;padding-block:5px}
-.simNet button{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);background:var(--ink);border-radius:10%;gap:3%;padding:3%}
+.simNet button{width:100%;aspect-ratio:1;display:grid;place-items:stretch;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);background:var(--ink);border-radius:10%;gap:3%;padding:3%}
 .simNet button:hover{outline:3px solid #058272;outline-offset:1px}
-.simNet span{display:grid;place-items:center;border-radius:17%;position:relative}
+.simNet span{width:100%;height:100%;display:grid;place-items:center;border-radius:17%;position:relative}
 .simNet b{position:absolute;display:grid;place-items:center;font-size:clamp(12px,1.25vw,16px);background:#ffffffde;border-radius:50%;color:var(--ink);width:80%;height:80%;line-height:1}
 .simHint{color:#285b59;font-size:14px;padding:0 6px;text-align:center;line-height:1.4}
 .simFoot{padding:13px 7px 0}.simFoot button{min-height:42px}.simFoot .tag{font-size:14px;background:#e4f4ef}
