@@ -4,8 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TwistLab">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="48x48" href="./favicon.png">
+<link rel="manifest" href="./manifest.webmanifest">
+
 <title>TwistLab · Học và giải Rubik 3×3</title>
 <link rel="stylesheet" href="style.css?v=bdc5b8d">
+<link rel="stylesheet" href="sim.css?v=1">
 </head>
 <body>
 <header><div class="bar wrap">
@@ -16,5 +24,6 @@
 <dialog id="modal"></dialog>
 <input id="file" type="file" accept="image/*" hidden>
 <input id="capture" type="file" accept="image/*" capture="environment" hidden>
-<script src="cube.js"></script><script src="draw.js"></script><script src="learn.js"></script><script src="app.js"></script><script src="scan.js"></script>
+<script src="cube.js"></script><script src="draw.js?v=2"></script><script src="learn.js"></script><script src="app.js?v=2"></script><script src="scan.js"></script>
+<script src="sim.js?v=1"></script>
 </body></html>

@@ -17,7 +17,7 @@ function save(){try{localStorage.twistProgress=JSON.stringify(progress);localSto
 try{progress=JSON.parse(localStorage.twistProgress||'[]');historyTimes=JSON.parse(localStorage.twistRecords||'[]')}catch{}
 function renderPage(active,html){
  cleanup();cleanup=()=>{};if(modal.open)modal.close();
- $('nav').innerHTML=['Giải Rubik','Học Rubik','Luyện tốc độ'].map((v,i)=>`<button class="${i==active?'active':''}" onclick="${['home','learn','timer'][i]}()">${icon(['scan','book','timer'][i])}${v}</button>`).join('');
+ $('nav').innerHTML=[0,3,1,2].map(i=>`<button class="${i==active?'active':''}" onclick="${['home','learn','timer','simulator'][i]}()">${icon(['scan','book','timer','cube'][i])}${['Giải Rubik','Học Rubik','Luyện tốc độ','Mô phỏng'][i]}</button>`).join('');
  app.innerHTML=html;window.scrollTo(0,0)
 }
 $('help').innerHTML=icon('help')+'<span>Hướng dẫn</span>';$('help').ariaLabel='Hướng dẫn';
@@ -27,7 +27,7 @@ function dialog(title,body,close=()=>{}){
  if(!modal.open)modal.showModal()
 }
 modal.onclose=()=>{closeDialog();closeDialog=()=>{}};
-function help(){dialog('Hướng dẫn sử dụng',`<p><b>1. Chọn cách nhập.</b> Chụp thẳng từng mặt, tải từng ảnh hoặc tô màu 54 ô. Dùng khối 3×3 tiêu chuẩn, với tâm vàng ở trên và tâm xanh lá ở trước khi bắt đầu.</p>
+function help(){if($('simCube'))return simGuide();dialog('Hướng dẫn sử dụng',`<p><b>Chưa có Rubik?</b> Mở mục Mô phỏng để xáo và giải khối ảo bằng chuột, cảm ứng hoặc phím.</p><p><b>1. Chọn cách nhập.</b> Chụp thẳng từng mặt, tải từng ảnh hoặc tô màu 54 ô. Dùng khối 3×3 tiêu chuẩn, với tâm vàng ở trên và tâm xanh lá ở trước khi bắt đầu.</p>
 <p><b>2. Giữ đúng hướng.</b> Khi đổi mặt, xoay cả khối theo màu tâm được chỉ dẫn. Đừng vặn một tầng riêng. Căn ảnh vào lưới rồi kiểm tra lại màu từng ô.</p>
 <p><b>3. Làm theo mô hình.</b> Mỗi chữ là một mặt. Chiều xoay được tính khi nhìn thẳng mặt đó. Kéo mô hình để xem phía sau, chạm hai lần để trở về góc ban đầu.</p>
 <p>Ảnh được xử lý ngay trên thiết bị. Tiến độ học và thời gian luyện tập được lưu trong trình duyệt này nếu trình duyệt cho phép.</p>
@@ -90,10 +90,10 @@ function playback(initial,groups,lessonMode=false){
  player={jump(n){stop();i=Math.max(0,Math.min(n,moves.length));model.draw(null);render()},auto(){let old=playing;stop();if(!old){if(i>=moves.length){i=0;model.draw(null)}playing=true;render();animate()}else render()},next(){stop();render();animate()},reset(){focused=false;model.reset();render()},focus(){focused=!focused;if(!focused)model.reset();render()},speed(){duration=duration==720?360:duration==360?1440:720;render()}};
  cleanup=stop;render()
 }
-function solution(state,test=false){
+function solution(state,test=false,fromSim=false){
  let groups=solve(state);
  if(!groups.length){dialog('Khối đã giải xong','<p>Cả sáu mặt đều cùng màu với tâm tương ứng. Không cần thêm nước xoay.</p>');return}
- renderPage(0,`${back(test?'home()':'scanPage()',test?'Về trang giải':'Sửa màu đã nhập')}<h2>${test?'Lời giải mẫu':'Lời giải của bạn'}</h2>
+ renderPage(fromSim?3:0,`${fromSim?back('simulator()','Về mô phỏng'):back(test?'home()':'scanPage()',test?'Về trang giải':'Sửa màu đã nhập')}<h2>${test?'Lời giải mẫu':'Lời giải của bạn'}</h2>
  <p>Giữ tâm vàng ở trên, tâm xanh lá ở trước suốt quá trình. Chỉ xoay lớp được chỉ định.</p>
  <div class="grid"><div>${stageHTML()}<div id="controls"></div></div><div class="stack"><div class="panel" id="instruction"></div><details><summary>Các chặng giải</summary><div id="chapters" class="list sub"></div></details><button class="textbtn" onclick="learn()">Tìm hiểu cách giải từng tầng</button></div></div>`);
  playback(state,groups)
@@ -108,8 +108,8 @@ function learn(i=0){
 function lesson(i,k){
  let [t,d,body,alg,exercise,question,correct,wrong,why,setup]=courses[i][2][k],key=i+'-'+k;
  renderPage(1,`${back('learn('+i+')','Tất cả bài '+courses[i][1].toLowerCase())}<h2>${t}</h2><p>${d}</p>
- <div class="grid"><div>${stageHTML()}<div id="controls"></div><div id="instruction" class="panel"></div></div><article class="panel reader"><h3>Cách nghĩ</h3><p>${body}</p><div class="note"><b>Thử trên khối thật</b><br>${exercise}</div>
- <details><summary>Tạo trạng thái giống ví dụ</summary><p>Từ khối đã giải, giữ vàng trên, xanh lá trước. Xoay theo chuỗi sau.</p><div class="algorithm">${setup??inverse(alg)}</div></details>
+ <div class="grid"><div>${stageHTML()}<div id="controls"></div><div id="instruction" class="panel"></div></div><article class="panel reader"><h3>Cách nghĩ</h3><p>${body}</p><div class="note"><b>Thực hành</b><br>${exercise}</div>
+ <button class="btn full" onclick="practiceExample(${i},${k})">${icon('cube')}Tập trên Rubik ảo</button><br><br><details><summary>Tạo trạng thái giống ví dụ</summary><p>Từ khối đã giải, giữ vàng trên, xanh lá trước. Xoay theo chuỗi sau.</p><div class="algorithm">${setup??inverse(alg)}</div></details>
  <h3>Tự kiểm tra</h3><p>${question}</p><div class="list" id="answers"></div><div id="result" aria-live="polite"></div></article></div>`);
  let choices=[correct,wrong];if(Math.random()<.5)choices.reverse();
  $('answers').innerHTML=choices.map((a,j)=>`<button class="lesson" onclick="answer(${a==correct})">${a}</button>`).join('');
