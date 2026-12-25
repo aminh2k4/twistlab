@@ -82,16 +82,19 @@ function practiceExample(i,k){
   $('simLoadEx').onclick=loadExample
  }else loadExample()
 }
-function simulator(){
- const val=simSession,ref=val.lessonRef,example=ref?courses[ref[0]][2][ref[1]]:null;
+function simulator(link=null){
+ const val=link?link.session:simSession,ref=val.lessonRef,example=ref?courses[ref[0]][2][ref[1]]:null;
  const original=[-.62,.47],frontViews=[[0,Math.PI/2],[0,0],[-Math.PI/2,0],[Math.PI,0],[Math.PI/2,0],[0,-Math.PI/2]];
  let state=val.moves.reduce((s,m)=>simApply(s,simMoves[m]),val.base.slice()),view=original.slice();
  let overview=false,orbit=false,hits=[],gesture=null,raf=0,running=false,queue=[],disposed=false;
  const orderKeys='RLUDFB';
  const shuffleIcon='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.2 5-3.5M14 9c1-2 3-3 5-3h2m-3-3 3 3-3 3"/></svg>';
  renderPage(3,`<section class="sim">
- <div class="between simHead"><h2>Mô phỏng 3×3</h2><div class="row">
+ ${link?'<div class="between tlMobile"><span id="tlMobileStatus"></span><button class="textbtn" id="tlLeave">Rời phòng</button></div>':''}
+ <div class="between simHead"><h2>${link?'Phòng '+link.code:'Mô phỏng 3×3'}</h2><div class="row">
+ ${link?'':'<button class="btn tlLink" onclick="roomMenu()">Liên kết thiết bị</button>'}
  <button class="btn" id="simReset">${icon('reset',18)}Đặt lại</button><button class="btn primary" id="simMix">${shuffleIcon}Xáo trộn</button></div></div>
+ ${link?'<div id="tlPhoneFeedback" role="status"></div>':''}
  ${example?`<div class="note between"><span><b>${example[0]}</b><br><span class="algorithm">${example[3]}</span></span><button class="textbtn" id="simReturn">Về bài học</button></div>`:''}
  <div class="simLayout">
  <div class="simLeft">
@@ -114,6 +117,7 @@ function simulator(){
  <div id="simHistory"></div>
  <button class="btn full" id="simSolve">${icon('demo')}Xem lời giải</button>
  </div></div></section>`);
+ if(link){$('tlLeave').onclick=()=>link.leave();$('simReset').hidden=true;$('simSolve').hidden=true;$('simMix').hidden=link.game.mode==='lesson'}
  if(ref)$('simReturn').onclick=()=>lesson(...ref);
  const canvas=$('simCube'),ctx=canvas.getContext('2d'),pad=[...app.querySelectorAll('[data-move]')];
  function draw(m,t){
@@ -177,7 +181,7 @@ function simulator(){
     state=simApply(state,simMoves[m]);
     if(action==='undo')val.redo.push(val.moves.pop());
     else {if(action==='redo')val.redo.pop();else val.redo=[];val.moves.push(m)}
-    simSave()
+    if(link)link.send(val,state);else simSave()
    }
    running=false;render();pump()
   }
@@ -231,6 +235,10 @@ function simulator(){
  for(const b of pad)b.onclick=()=>enqueue(b.dataset.move);
  function fresh(mix){
   if(running||gesture)return;
+  if(link){
+   dialog('Xáo khối mới?',`<p>Hai thiết bị sẽ cùng bắt đầu lượt mới.</p><button class="btn primary" id="tlNewMix">Xáo và đồng bộ</button>`);
+   $('tlNewMix').onclick=()=>{modal.close();link.mix()};return
+  }
   const replace=()=>{
    if(modal.open)modal.close();
    simSession=simNew(mix?apply(solved,scramble()):solved);simSave();simulator()
