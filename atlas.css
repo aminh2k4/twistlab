@@ -1,0 +1,24 @@
+.atBanner,.atIntro{padding:clamp(18px,2.5vw,30px);border-radius:20px;gap:26px;background:linear-gradient(115deg,#e4f6f1,#eef4ff);display:flex;align-items:center;justify-content:space-between}
+.atBanner h2,.atIntro h2{margin-top:5px}.atBanner p{max-width:585px;margin-bottom:0}.atBanner .actions{flex-shrink:0}
+.atBanner small,.atIntro small,.atRead small,.atCard small{color:var(--teal);font-weight:650}
+.atIntro{display:grid;grid-template-columns:1.1fr 1fr;align-items:start}
+.atIntro>div+div{border-left:1px solid #0c4a5c24;padding:5px 0 5px 26px}
+.atIntro b{font-size:15px;color:#08675d;display:flex;align-items:flex-start;gap:7px}
+.atSteps{display:flex;gap:7px;flex-wrap:wrap;margin:20px 0}.atSteps button{padding:7px 10px;border-radius:11px;background:white;border:1px solid var(--border);font-size:14px;gap:7px}
+.atSteps b{background:var(--soft);color:var(--teal);font-size:13px;border-radius:50%;width:24px;height:24px;display:grid;place-items:center}
+.atSteps [aria-current]{background:var(--ink);color:white;border-color:var(--ink)}
+.atCards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.atCard{display:grid;grid-template-columns:32% 1fr;padding:16px;gap:15px;text-align:left;justify-content:start;align-items:center;background:white;border:1px solid var(--border);border-radius:16px;min-height:143px}
+.atMini{width:100%;max-width:124px;display:block;justify-self:center}
+.atCard:hover{border-color:#52a99a;box-shadow:0 4px 14px #1740370b}
+.atCard strong,.atCard code{display:block}.atCard strong{line-height:1.33;font-size:17px;margin:4px 0 7px}.atCard code{font:500 14px/1.55 ui-monospace,monospace;color:var(--sub)}
+.atRead{display:grid;grid-template-columns:30% 1fr;align-items:center;gap:18px}.atRead p{margin:6px 0 0}
+.atAlg{font:700 20px/1.7 ui-monospace,monospace;background:#172737;color:#fff;padding:13px 18px;border-radius:14px;word-spacing:.15em;margin:16px 0 20px}
+.atJump{margin:0 0 17px}.atDetail #instruction{margin-top:16px}
+.atDetail .tlPair{display:flex;margin:12px auto}
+.atDetail .reader{font-size:16px}.atDetail #instruction h3{font-size:19px}
+@media(min-width:1001px){.atDetail>div:first-child{position:sticky;top:10px}.atDetail .stage canvas{max-width:min(355px,36vh)}}
+@media(max-width:1000px){.atCards{grid-template-columns:repeat(2,minmax(0,1fr))}.atBanner{flex-wrap:wrap;gap:14px}.atBanner .actions{flex-shrink:1}}
+@media(max-width:780px){.atIntro{grid-template-columns:1fr;gap:16px}.atIntro>div+div{border-left:0;border-top:1px solid #0c4a5c24;padding:16px 0 0}.atIntro p,.atCard strong,.atBanner p{font-size:15px}.atSteps{gap:6px}.atSteps button{padding:6px 8px;font-size:13px}.atRead{gap:12px}.atCard{gap:8px;padding:12px}.atBanner .actions{gap:7px}.atBanner .btn{padding:9px 11px;font-size:14px}.atAlg{font-size:17px}.atIntro+.between h2{font-size:21px}.atIntro+.between .btn{flex-shrink:0;font-size:14px}.atDetail .stage canvas{max-width:235px}}
+@media(max-width:620px){.atCards{grid-template-columns:1fr;gap:10px}.atCard{min-height:115px;grid-template-columns:28% 1fr;gap:16px}.atMini{max-width:98px}.atCard code{font-size:13px}.atCard strong{font-size:16px}.atRead{grid-template-columns:26% 1fr}.atRead p{font-size:14px}.atIntro h2{font-size:22px}}
+

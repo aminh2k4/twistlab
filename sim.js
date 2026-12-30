@@ -83,7 +83,7 @@ function practiceExample(i,k){
  }else loadExample()
 }
 function simulator(link=null){
- const val=link?link.session:simSession,ref=val.lessonRef,example=ref?courses[ref[0]][2][ref[1]]:null;
+ const val=link?link.session:simSession,ref=val.lessonRef,pattern=Object.hasOwn(caseIndex,val.pattern)?caseIndex[val.pattern]:null,example=pattern?[pattern.title,null,null,pattern.alg]:ref?courses[ref[0]][2][ref[1]]:null;
  const original=[-.62,.47],frontViews=[[0,Math.PI/2],[0,0],[-Math.PI/2,0],[Math.PI,0],[Math.PI/2,0],[0,-Math.PI/2]];
  let state=val.moves.reduce((s,m)=>simApply(s,simMoves[m]),val.base.slice()),view=original.slice();
  let overview=false,orbit=false,hits=[],gesture=null,raf=0,running=false,queue=[],disposed=false;
@@ -118,6 +118,7 @@ function simulator(link=null){
  <button class="btn full" id="simSolve">${icon('demo')}Xem lời giải</button>
  </div></div></section>`);
  if(link){$('tlLeave').onclick=()=>link.leave();$('simReset').hidden=true;$('simSolve').hidden=true;$('simMix').hidden=link.game.mode==='lesson'}
+ if(pattern)$('simReturn').onclick=()=>atCase(pattern.key);
  if(ref)$('simReturn').onclick=()=>lesson(...ref);
  const canvas=$('simCube'),ctx=canvas.getContext('2d'),pad=[...app.querySelectorAll('[data-move]')];
  function draw(m,t){
@@ -151,6 +152,10 @@ function simulator(link=null){
   $('simHistory').scrollLeft=$('simHistory').scrollWidth;
   $('simInfo').innerHTML=last?`<b>${last}</b> · ${slices[last[0]]?'Xoay lớp giữa theo chiều '+slices[last[0]]+last.slice(1):explain(last)}`:'<b>R</b> xoay mặt phải, <b>Shift + R</b> xoay ngược. <b>R2</b> xoay nửa vòng.';
   for(const b of pad)b.classList.toggle('simLast',b.dataset.move===last);
+  if(pattern){
+   const info=tlMatch(tokens(pattern.alg).map(m=>({m})),val.moves);
+   $('simInfo').innerHTML=isSolved?'<b>Đã giải xong mẫu!</b>':info.wrong.length?'Bạn đã xoay khác mẫu. Hoàn tác hoặc xoay <b>'+info.need+'</b> để quay lại.':'<b>'+info.index+' / '+tokens(pattern.alg).length+' nước</b> · Tiếp theo '+info.need+' · '+explain(info.need)
+  }
   if(overview)drawNet();else draw()
  }
  function layout(){

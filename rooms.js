@@ -4,14 +4,25 @@ const tlRnd=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),v=>v%10).joi
 const tlExample=key=>{const [i,k]=key.split('-');return courses[i]?.[2]?.[k]};
 const tlSolved=s=>s.every((v,i)=>s[solved[i]*9+4]===v);
 const tlStep=(s,m)=>simApply(s,simMoves[m]);
+// Existing rooms accept one digit per course and lesson. Special slots select
+// CFOP or recover the exact atlas pattern from the synchronized cube.
+const tlPattern=(id,base)=>Object.values(caseIndex).find(c=>c.level===Number(id[0])-1&&c.start.join('')===base);
+const tlCourse=g=>{if(!['1-8','2-8'].includes(g.lesson))return tlExample(g.lesson);const c=tlPattern(g.lesson,g.base);return c?[c.title,null,c.read,c.alg,c.why]:tlExample(g.lesson)};
 function tlGame(mode,lesson='0-0',initial){
+ if(mode==='cfop'){mode='guide';lesson='2-9'}
+ if(lesson?.startsWith('pattern:')){
+  const c=caseIndex[lesson.slice(8)];
+  if(c&&mode==='lesson'){initial=c.start;lesson=(c.level+1)+'-8'}
+ }
  let base=initial;
- if(mode==='lesson'){
+ if(mode==='lesson'&&['1-8','2-8'].includes(lesson)&&initial){
+  base=initial
+ }else if(mode==='lesson'){
   const ex=tlExample(lesson);
   base=apply(solved,ex[9]??inverse(ex[3]))
  }else if(!initial||tlSolved(initial))base=apply(solved,scramble());
  const id=tlRnd(16);
- return {id,mode,base:base.join(''),lesson:mode==='lesson'?lesson:'-',progress:{id,path:'-',elapsed:0,total:0,mix:false}}
+ return {id,mode,base:base.join(''),lesson:mode==='lesson'||(mode==='guide'&&lesson==='2-9')?lesson:'-',progress:{id,path:'-',elapsed:0,total:0,mix:false}}
 }
 function tlRead(g){
  const state=[...g.base].map(Number),l=g.progress.path==='-'?[]:tokens(g.progress.path);
@@ -19,9 +30,9 @@ function tlRead(g){
  return {base:state,moves:l,state:l.reduce(tlStep,state)}
 }
 function tlPlan(g,base){
- if(g.mode==='lesson'){const ex=tlExample(g.lesson);return tokens(ex[3]).map(m=>({m,label:ex[0]}))}
+ if(g.mode==='lesson'){const ex=tlCourse(g);return tokens(ex[3]).map(m=>({m,label:ex[0]}))}
  if(g.mode!=='guide')return [];
- return solve(base).flatMap(group=>group.moves.map(m=>({m,label:stageNames[group.stage],part:group.part})))
+ return (g.lesson==="2-9"?cfSolve(base):solve(base)).flatMap(group=>group.moves.map(m=>({m,label:group.label||stageNames[group.stage],part:group.part})))
 }
 // Replay a path including corrections. Half-turns also accept two identical quarter turns.
 function tlMatch(plan,list){
@@ -51,24 +62,24 @@ function tlQR(url){
  return '<svg class="tlQR" viewBox="0 0 '+d+' '+d+'" role="img" aria-label="Mã QR vào phòng" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path fill="#10232a" d="'+path+'"/></svg>'
 }
 function tlSelect(mode,lesson='0-0'){
- return `<label>Chế độ luyện tập<select id="tlMode">${Object.entries(tlModes).map(([k,t])=>`<option value="${k}" ${k===mode?'selected':''}>${t}</option>`).join('')}</select></label>
- <label id="tlLessonLabel" ${mode!=='lesson'?'hidden':''}>Bài học<select id="tlLesson">${courses.map(([,level,items],i)=>`<optgroup label="${level}">${items.map(([name],k)=>`<option value="${i}-${k}" ${lesson===i+'-'+k?'selected':''}>${name}</option>`).join('')}</optgroup>`).join('')}</select></label>
+ return `<label>Chế độ luyện tập<select id="tlMode">${Object.entries({...tlModes,cfop:"Có hướng dẫn · CFOP"}).map(([k,t])=>`<option value="${k}" ${k===mode?'selected':''}>${t}</option>`).join('')}</select></label>
+ <label id="tlLessonLabel" ${mode!=='lesson'?'hidden':''}>Bài học<select id="tlLesson">${lesson?.startsWith('pattern:')?`<option selected value="${lesson}">Mẫu · ${caseIndex[lesson.slice(8)].title}</option>`:''}${courses.map(([,level,items],i)=>`<optgroup label="${level}">${items.map(([name],k)=>`<option value="${i}-${k}" ${lesson===i+'-'+k?'selected':''}>${name}</option>`).join('')}</optgroup>`).join('')}</select></label>
  <small id="tlModeText"></small>`
 }
 function tlBind(){
  const change=()=>{
   const m=$('tlMode').value;
   $('tlLessonLabel').hidden=m!=='lesson';
-  $('tlModeText').textContent={guide:'Máy tính chỉ từng nước và báo nếu bạn xoay sai.',hint:'Tự giải theo mục tiêu. Chỉ xem nước gợi ý khi cần.',free:'Tự giải, đo thời gian và đếm số nước.',lesson:'Điện thoại nhận đúng khối mẫu. Làm theo công thức của bài trên máy tính.'}[m]
+  $('tlModeText').textContent={cfop:'Theo bốn chặng Cross, F2L, OLL và PLL trên máy tính.',guide:'Máy tính chỉ từng nước và báo nếu bạn xoay sai.',hint:'Tự giải theo mục tiêu. Chỉ xem nước gợi ý khi cần.',free:'Tự giải, đo thời gian và đếm số nước.',lesson:'Điện thoại nhận đúng khối mẫu. Làm theo công thức của bài trên máy tính.'}[m]
  };$('tlMode').onchange=change;change()
 }
 function roomMenu(opts={}){
  const saved=simCanonical(simSession.moves.reduce(tlStep,simSession.base.slice()));
- const base=opts.initial||saved,example=opts.lesson||simSession.lessonRef?.join('-');
- const active=opts.initial||(!tlSolved(saved)&&!opts.lesson);
+ const base=opts.initial||saved,example=opts.pattern?'pattern:'+opts.pattern:opts.lesson||simSession.lessonRef?.join('-');
+ const active=opts.initial||(!tlSolved(saved)&&!opts.lesson&&!opts.pattern);
  dialog('Liên kết thiết bị',`<div class="tlForm">
  <p>Tạo phòng trên máy tính. Dùng camera điện thoại quét mã QR hoặc nhập mã gồm 6 chữ số.</p>
- ${tlSelect(opts.lesson?'lesson':'guide',example)}
+ ${tlSelect(opts.lesson||opts.pattern?'lesson':opts.cf?'cfop':'guide',example)}
  ${active?'<label class="tlCheck"><input type="checkbox" id="tlCurrent" checked>Dùng khối đang xem khi bắt đầu giải</label>':''}
  <button class="btn primary full" id="tlCreate">Tạo phòng luyện tập</button>
  <button class="textbtn full" onclick="joinMenu()">Tôi có mã phòng</button>
@@ -234,9 +245,9 @@ function tlHostScreen(s){
  };
  s.setGame=game=>{if(!s.closed)s.D.set(s.at('game'),game).catch(s.fail)};
  $('tlReplay').onclick=()=>s.setGame(tlGame(s.game.mode,s.game.lesson,[...s.game.base].map(Number)));
- $('tlShuffle').onclick=()=>s.setGame(tlGame(s.game.mode==='lesson'?'guide':s.game.mode));
+ $('tlShuffle').onclick=()=>s.setGame(tlGame(s.game.mode==='lesson'?'guide':s.game.mode,s.game.lesson==='2-9'?'2-9':'-'));
  $('tlModeButton').onclick=()=>{
-  dialog('Chọn cách tập',`<div class="tlForm">${tlSelect(s.game.mode,s.game.lesson)}
+  dialog('Chọn cách tập',`<div class="tlForm">${tlSelect(s.game.lesson==='2-9'?'cfop':s.game.mode,['1-8','2-8'].includes(s.game.lesson)?'pattern:'+tlPattern(s.game.lesson,s.game.base).key:s.game.lesson)}
    <small>Lượt mới bắt đầu từ khối hiện tại. Nếu chọn bài học, hai thiết bị sẽ nhận khối ví dụ của bài.</small>
    <button class="btn primary" id="tlApplyMode">Bắt đầu lượt mới</button></div>`);tlBind();
   $('tlApplyMode').onclick=()=>{
@@ -277,7 +288,7 @@ function tlHostData(s,data){
  }
  const game=data.game;
  if(game.progress.mix){
-  if(!s.mixing){s.mixing=true;s.setGame(tlGame(game.mode==='lesson'?'guide':game.mode))}
+  if(!s.mixing){s.mixing=true;s.setGame(tlGame(game.mode==='lesson'?'guide':game.mode,game.lesson==='2-9'?'2-9':'-'))}
   return
  }
  s.mixing=false;
@@ -319,7 +330,7 @@ function tlTeach(s,a){
   const lo=Math.max(0,a.index-2);
   extra='<div class="tlMoves">'+plan.slice(lo,lo+9).map((v,k)=>`<span class="${lo+k===a.index?'now':lo+k<a.index?'past':''}">${v.m}</span>`).join('')+'</div>';
   if(g.mode==='lesson'){
-   const ex=tlExample(g.lesson);
+   const ex=tlCourse(g);
    extra+='<details><summary>Giải thích bài học</summary><p>'+ex[2]+'</p><p>'+ex[4]+'</p></details>'
   }
  }else if(g.mode==='hint'){

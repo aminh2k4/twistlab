@@ -32,7 +32,7 @@ function help(){if($('simCube'))return simGuide();dialog('Hướng dẫn sử d�
 <p><b>2. Giữ đúng hướng.</b> Khi đổi mặt, xoay cả khối theo màu tâm được chỉ dẫn. Đừng vặn một tầng riêng. Căn ảnh vào lưới rồi kiểm tra lại màu từng ô.</p>
 <p><b>3. Làm theo mô hình.</b> Mỗi chữ là một mặt. Chiều xoay được tính khi nhìn thẳng mặt đó. Kéo mô hình để xem phía sau, chạm hai lần để trở về góc ban đầu.</p>
 <p>Ảnh được xử lý ngay trên thiết bị. Tiến độ học và thời gian luyện tập được lưu trong trình duyệt này nếu trình duyệt cho phép.</p>
-<div class="actions"><button class="btn primary" onclick="lesson(0,0)">Học ký hiệu</button><button class="btn" onclick="demo()">Thử giải mẫu</button></div>`)}
+<div class="actions"><button class="btn primary" onclick="lesson(0,1)">Học ký hiệu</button><button class="btn" onclick="demo()">Thử giải mẫu</button></div>`)}
 const drag=`<span class="drag">${icon('hand',17)} Kéo để xoay khối</span>`;
 const sample=apply(solved,"U2 R B2 L F' U F2 D R' U2 L2 B' U R2 F D2");
 function home(){
@@ -65,20 +65,26 @@ function explain(m){return 'Xoay mặt '+names[faces.indexOf(m[0])]+' '+(m[1]=='
 function playback(initial,groups,lessonMode=false){
  let moves=[],steps=[],states=[initial];for(let group of groups)for(let m of group.moves){steps.push(group);moves.push(m);states.push(turn(states.at(-1),m))}
  let i=0,frame=0,timerId,playing=false,duration=720,serial=0,focused=false;
- let model=draggable($('view'),()=>states[i]);
+ let masked=false;
+ let model=draggable($('view'),()=>masked?atMask(caseIndex[groups[0].caseId],states[i]):states[i]);
  const stop=()=>{serial++;cancelAnimationFrame(frame);clearTimeout(timerId);playing=false;model.draw(null)};
  function render(){
  let end=i==moves.length,m=moves[i],s=steps[i],from=steps.indexOf(s);
  if(focused&&m)model.focus(m);
  $('controls').innerHTML=`<div class="actions controls"><button class="btn" onclick="player.jump(${i-1})" ${i?'':'disabled'}>Lùi</button><button class="btn primary" onclick="player.auto()">${icon(playing?'pause':end?'reset':'play',18)}${playing?'Dừng':end?'Xem lại':'Tự chạy'}</button><button class="btn" onclick="player.next()" ${end?'disabled':''}>Tiếp</button></div>
  <div class="between sub"><button class="textbtn" onclick="player.jump(0)">Từ đầu</button><button class="textbtn" onclick="player.speed()">${duration==720?'Tốc độ 1×':duration==360?'Tốc độ 2×':'Tốc độ 0,5×'}</button></div>`
- $('instruction').innerHTML=`<div class="between"><span class="tag">${end?'Hoàn thành':lessonMode?'Minh họa':stageNames[s.stage]}</span><small>${i} / ${moves.length} nước</small></div>
+ $('instruction').innerHTML=`<div class="between"><span class="tag">${end?'Hoàn thành':lessonMode?'Minh họa':s.label||stageNames[s.stage]}</span><small>${i} / ${moves.length} nước</small></div>
  <div class="line"><span style="width:${100*i/moves.length}%"></span></div>
  ${end?`<h3 class="sub">${lessonMode?'Đã chạy hết ví dụ':'Đã giải xong cả 6 mặt!'}</h3><p>Bạn có thể xem lại từ đầu hoặc chọn một đoạn bên dưới.</p>`:`<h3 class="sub">${m} · ${explain(m)}</h3>
- <p>${s.part?'Viên cần đưa về chỗ · '+s.part+'. ':''}Nhìn thẳng vào mặt ${names[faces.indexOf(m[0])]} để xác định chiều xoay.</p>
+ <p>${s.part?(s.label?'Mục tiêu · ':'Viên cần đưa về chỗ · ')+s.part+'. ':''}Nhìn thẳng vào mặt ${names[faces.indexOf(m[0])]} để xác định chiều xoay.</p>
  <div class="moves">${s.moves.map((m,j)=>`<button class="${from+j==i?'current':from+j<i?'done':''}" onclick="player.jump(${from+j})">${m}</button>`).join('')}</div>
  <button class="textbtn" onclick="player.focus()">${icon('cube',18)}${focused?'Giữ góc nhìn ban đầu':'Nhìn vào mặt cần xoay'}</button>`}`
- if($('chapters'))$('chapters').innerHTML=groups.map(g=>`<button class="lesson" onclick="player.jump(${steps.indexOf(g)})"><span class="badge">${steps.lastIndexOf(g)<i?icon('check'):steps.indexOf(g)+1}</span><span>${stageNames[g.stage]}<small>${g.part?g.part+' · ':''}${g.moves.length} nước</small></span>${g===s?'<span class="tag end">Đang xem</span>':''}</button>`).join('')
+ if(s?.caseId)$('instruction').innerHTML+='<div class="note">'+atLive(caseIndex[s.caseId],states[i])+'</div>';
+ if(s?.key){
+ const c=caseIndex[s.key],note=[s.prep?'Tách cặp bị kẹt trong '+s.prep+' nước đầu.':'',s.before?'Căn '+s.before+' trước mẫu.':'',s.side?'Công thức đã đổi hướng cho mặt '+names[1+s.side]+' làm mặt trước. Giữ nguyên khối và theo các chữ trên màn hình.':'',s.after?'Căn '+s.after+' ở cuối.':''].join(' ');
+ $('instruction').innerHTML+=`<div class="note"><button class="textbtn" onclick="atExplainStep('${c.key}',${i})">${c.title} · Xem mẫu gốc →</button><br>${note} ${routes[1][s.stage][3]}</div>`
+ }
+ if($('chapters'))$('chapters').innerHTML=groups.map(g=>`<button class="lesson" onclick="player.jump(${steps.indexOf(g)})"><span class="badge">${steps.lastIndexOf(g)<i?icon('check'):steps.indexOf(g)+1}</span><span>${g.label||stageNames[g.stage]}<small>${g.part?g.part+' · ':''}${g.moves.length} nước</small></span>${g===s?'<span class="tag end">Đang xem</span>':''}</button>`).join('')
  }
  function animate(){
   if(i>=moves.length)return;
@@ -88,21 +94,27 @@ function playback(initial,groups,lessonMode=false){
    i++;model.draw(null);if(i>=moves.length)playing=false;render();if(playing)timerId=setTimeout(animate,duration*.65)}
   frame=requestAnimationFrame(run)
  }
- player={jump(n){stop();i=Math.max(0,Math.min(n,moves.length));model.draw(null);render()},auto(){let old=playing;stop();if(!old){if(i>=moves.length){i=0;model.draw(null)}playing=true;render();animate()}else render()},next(){stop();render();animate()},reset(){focused=false;model.reset();render()},focus(){focused=!focused;if(!focused)model.reset();render()},speed(){duration=duration==720?360:duration==360?1440:720;render()}};
+ player={mask(){masked=!masked;$('atMask').textContent=masked?'Hiện đủ màu':'Chỉ hiện các viên cần theo dõi';model.draw()},jump(n){stop();i=Math.max(0,Math.min(n,moves.length));model.draw(null);render()},auto(){let old=playing;stop();if(!old){if(i>=moves.length){i=0;model.draw(null)}playing=true;render();animate()}else render()},next(){stop();render();animate()},reset(){focused=false;model.reset();render()},focus(){focused=!focused;if(!focused)model.reset();render()},speed(){duration=duration==720?360:duration==360?1440:720;render()}};
  cleanup=stop;render()
 }
-function solution(state,test=false,fromSim=false){
- let groups=solve(state);
+function solution(state,test=false,fromSim=false,cf=false,offset=0){
+ let groups=cf?cfSolve(state):solve(state);
  if(!groups.length){dialog('Khối đã giải xong','<p>Cả sáu mặt đều cùng màu với tâm tương ứng. Không cần thêm nước xoay.</p>');return}
  renderPage(fromSim?3:0,`${fromSim?back('simulator()','Về mô phỏng'):back(test?'home()':'scanPage()',test?'Về trang giải':'Sửa màu đã nhập')}<h2>${test?'Lời giải mẫu':'Lời giải của bạn'}</h2>
  <p>Giữ tâm vàng ở trên, tâm xanh lá ở trước suốt quá trình. Chỉ xoay lớp được chỉ định.</p>
- <button id="pairSolution" class="textbtn tlPair">Liên kết điện thoại với lời giải này</button><div class="grid"><div>${stageHTML()}<div id="controls"></div></div><div class="stack"><div class="panel" id="instruction"></div><details><summary>Các chặng giải</summary><div id="chapters" class="list sub"></div></details><button class="textbtn" onclick="learn()">Tìm hiểu cách giải từng tầng</button></div></div>`);
- $('pairSolution').onclick=()=>roomMenu({initial:state});
- playback(state,groups)
+ <div class="tabs"><button class="${cf?'':'active'}" id="atEasy">Cơ bản · 7 bước</button><button class="${cf?'active':''}" id="atFast">Nâng cao · CFOP</button><button id="atPath">Học từng bước</button></div>
+ <button id="pairSolution" class="textbtn tlPair">Liên kết điện thoại với lời giải này</button><div class="grid"><div>${stageHTML()}<div id="controls"></div></div><div class="stack"><div class="panel" id="instruction"></div><details><summary>Các chặng giải</summary><div id="chapters" class="list sub"></div></details><button class="textbtn" onclick="atlas(+${cf})">Tìm hiểu phương pháp này</button></div></div>`);
+ $('atEasy').onclick=()=>solution(state,test,fromSim,false);
+ $('atFast').onclick=()=>solution(state,test,fromSim,true);
+ $('atPath').onclick=()=>atlas(+cf);
+ $('pairSolution').onclick=()=>roomMenu({initial:state,cf});
+ window.atExplainStep=(key,n)=>atCase(key,false,()=>solution(state,test,fromSim,cf,n));
+ playback(state,groups);if(offset)player.jump(offset)
 }
 function learn(i=0){
  let [title,level,items]=courses[i];
  renderPage(1,`<h1 class="top">Học Rubik</h1><div class="tabs">${courses.map(([t,l],j)=>`<button class="${i==j?'active':''}" onclick="learn(${j})">${l}</button>`).join('')}</div>
+ ${i?atBanner(i-1):'<div class="actions"><button class="btn primary" onclick="atlas(0)">7 bước cơ bản</button><button class="btn" onclick="atlas(1)">4 bước CFOP</button><button class="textbtn" onclick="atLogic()">Vì sao có công thức?</button></div>'}
  <div class="between sub"><h2>${title}</h2><small>${items.filter((a,k)=>progress.includes(i+'-'+k)).length} / ${items.length} bài</small></div>
  <section class="list">${items.map(([t,d],k)=>`<button class="lesson" onclick="lesson(${i},${k})"><span class="badge">${progress.includes(i+'-'+k)?icon('check'):k+1}</span><span>${t}<small>${d}</small></span><span class="end">${icon('demo',23)}</span></button>`).join('')}</section>
  <p class="muted">Tham khảo thêm · <a href="https://jperm.net/3x3" target="_blank" rel="noopener">J Perm cơ bản</a> · <a href="https://jperm.net/3x3/cfop" target="_blank" rel="noopener">CFOP</a> · <a href="https://www.worldcubeassociation.org/regulations/#A4d1" target="_blank" rel="noopener">Quy định WCA</a></p>`)
@@ -110,6 +122,7 @@ function learn(i=0){
 function lesson(i,k){
  let [t,d,body,alg,exercise,question,correct,wrong,why,setup]=courses[i][2][k],key=i+'-'+k;
  renderPage(1,`${back('learn('+i+')','Tất cả bài '+courses[i][1].toLowerCase())}<h2>${t}</h2><p>${d}</p>
+ ${i?`<button class="textbtn atJump" onclick="atlas(${i-1},${(i===1?[0,1,2,2,3,4,5,6]:[0,1,1,2,3,0])[k]})">Xem các trường hợp và công thức →</button>`:'<button class="textbtn atJump" onclick="atLogic()">Hiểu bản chất từng nước →</button>'}
  <div class="grid"><div>${stageHTML()}<div id="controls"></div><div id="instruction" class="panel"></div></div><article class="panel reader"><h3>Cách nghĩ</h3><p>${body}</p><div class="note"><b>Thực hành</b><br>${exercise}</div>
  <button class="btn full" onclick="practiceExample(${i},${k})">${icon('cube')}Tập trên Rubik ảo</button><button class="textbtn tlPair" onclick="roomMenu({lesson:'${i}-${k}'})">Tập bài này với điện thoại</button><br><details><summary>Tạo trạng thái giống ví dụ</summary><p>Từ khối đã giải, giữ vàng trên, xanh lá trước. Xoay theo chuỗi sau.</p><div class="algorithm">${setup??inverse(alg)}</div></details>
  <h3>Tự kiểm tra</h3><p>${question}</p><div class="list" id="answers"></div><div id="result" aria-live="polite"></div></article></div>`);
